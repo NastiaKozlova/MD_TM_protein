@@ -83,6 +83,13 @@ for (i in 1:nrow(df_all_systems)) {
                     df_frame_data$Time<-NULL
                     df_frame_data$time<-NULL 
                     df_frame_data<-df_frame_data%>%mutate(frame=frame/10)
+                    df_frame_data<-df_frame_data%>%select(number, segid, frame_number, ramachadran_segid, ramachadran,
+                                                          frame, protein_Elec,protein_VdW, protein_Nonbond, protein_Total,  
+                                                          protein_water_Elec, protein_water_VdW, protein_water_Nonbond, protein_water_Total, protein_lipid_Elec,   
+                                                          protein_lipid_VdW, protein_lipid_Nonbond, protein_lipid_Total, SASA_protein, RMSD_protein  )
+                    df_frame_data<-unique(df_frame_data)
+                    df_frame_data$ramachadran_segid[is.na(df_frame_data$ramachadran_segid)]<-0
+                    df_frame_data$ramachadran[is.na(df_frame_data$ramachadran)]<-0
                     write.csv(df_frame_data,paste0(part,"fin_data/frame_data/",df_all_systems$fin_name[i],".csv"),row.names = F)
 #                    p_second<-ggplot(data = df_second_structure)+
 #                        ggtitle(paste0("Second structure ",main))+
@@ -208,3 +215,37 @@ for (i in 1:nrow(df_all_systems)) {
         }
     }
 }
+df_all_systems<-df_all_systems%>%mutate(test=F)
+for (i in 1:nrow(df_all_systems)) {
+  df_all_systems$test[i]<-file.exists(paste0(part,"fin_data/frame_data/",df_all_systems$fin_name[i],".csv"))
+}
+df_all_systems<-df_all_systems%>%filter(test)
+i<-1
+if(nrow(df_all_systems)>3){
+  df_all_systems<-df_all_systems[!(df_all_systems$Membrane=="POPE"&df_all_systems$Structure=="Inverted"),]
+  if(nrow(df_all_systems)>2){
+    df_all_systems<-df_all_systems[!(df_all_systems$Membrane=="POPG"&df_all_systems$Structure=="WT"),]
+  }
+}
+i<-1
+df_all_systems<-df_all_systems%>%mutate(System=paste(Structure,Membrane))
+if(nrow(df_all_systems)>0){
+  df_frame_data<-read.csv(paste0(part,"fin_data/frame_data/",df_all_systems$fin_name[i],".csv"),stringsAsFactors = F)
+  df_frame_data<-df_frame_data%>%mutate(System=df_all_systems$System[i])
+  if(nrow(df_all_systems)>1){
+    for (i in 2:nrow(df_all_systems)) {
+      df_frame_data_add<-read.csv(paste0(part,"fin_data/frame_data/",df_all_systems$fin_name[i],".csv"),stringsAsFactors = F)
+      df_frame_data_add<-df_frame_data_add%>%mutate(System=df_all_systems$System[i])
+      df_frame_data<-rbind(df_frame_data,df_frame_data_add)
+    }
+  }
+}
+p_RMSD<-ggplot(data = df_frame_data)+
+  ggtitle(paste0("RMSD"))+
+  labs(y = "RMSD (A)", x = "Time (ns)")+
+  geom_line(aes(x = frame, y = RMSD_protein))+
+  theme_bw()+#coord_flip()+
+  facet_grid(System~.)+
+  scale_x_continuous(breaks = test_10, labels =  test_10)#+
+ggsave(p_RMSD,   filename = paste0(part,"fin_plots/RMSD_article.png"), width = 16, height = 12, units = c("cm"), dpi = 200 ) 
+  #geom_hline(yintercept = median(df_frame_data$RMSD_protein,na.rm = T))
