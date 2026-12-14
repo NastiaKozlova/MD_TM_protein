@@ -7,12 +7,13 @@ part_start<-part_TEMP[1]
 v_search<-part_TEMP[2]
 
 setwd(part_start)
-part_name<-paste0(part_start,"MD_analysis/docking/docking_first/")
-if(!dir.exists(part_name)){dir.create(part_name)}
-part_name<-paste0(part_name,v_search,"/")
+part_docking<-paste0(part_start,"MD_analysis/docking/docking_first/")
+if(!dir.exists(part_docking)){dir.create(part_docking)}
+part_name<-paste0(part_docking,v_search,"/")
 #if(!dir.exists(part_name)){dir.create(part_name)}
 if(!dir.exists(part_name)){dir.create(part_name)}
-print("test")
+print(part_name)
+print(part_start)
 #if(!dir.exists(part_name)){dir.create(part_name)}
 if(!dir.exists(paste0(part_name,"ligand"))){dir.create(paste0(part_name,"ligand"))}
 system(command = paste0("cp -r ",part_start,"/start/ligand_start/ ",part_name),ignore.stdout=T,wait = T)
